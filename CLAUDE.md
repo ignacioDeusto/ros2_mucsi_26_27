@@ -30,7 +30,8 @@ varias palabras seguidas, corregir letras. En la demo se usan las letras que sop
 
 ## Montaje físico (medidas aproximadas, pendientes de confirmar)
 
-- Robot **205**, uno solo. Su base está en el centro del lado norte de la mesa.
+- Robot **205**, uno solo, sobre una superficie aparte justo fuera del centro del lado norte de la mesa. La mesa queda
+  ~12 mm por debajo de la base y se extiende hacia **+Y** del marco `world` (detalle en `signos_bringup/config/mesa.yaml`).
 - Mesa de ~65 cm de ancho por ~50 cm de fondo. Cogiendo desde arriba, el UR3e llega cómodo hasta unos **40 cm desde su base**:
   las esquinas del sur (~60 cm) quedan **fuera de alcance**, y no pasa nada. La bandeja y la zona de la palabra tienen que estar dentro de ese radio.
 - **Bandeja**: en una esquina del lado norte, con bordes bajos (altura por medir) y ArUco en las esquinas. Fondo oscuro mate.
