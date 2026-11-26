@@ -1,4 +1,5 @@
 build/
+datasets/
 install/
 log/
 __pycache__/
