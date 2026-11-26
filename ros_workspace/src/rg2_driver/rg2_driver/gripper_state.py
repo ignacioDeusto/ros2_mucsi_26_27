@@ -33,7 +33,8 @@ class PinzaReal:
 
         self.robot_ip = robot_ip
         self.rtde_receive_ = rtde_receive.RTDEReceiveInterface(robot_ip, use_upper_range_registers=True)
-        self.servidor = ServerProxy(f"http://{robot_ip}:41414")
+        # La barra final es necesaria: sin ruta, xmlrpc usa /RPC2 y el servidor de la RG2 responde 404
+        self.servidor = ServerProxy(f"http://{robot_ip}:41414/")
 
     def leer_estado(self) -> Tuple[float, bool, bool]:
         """Devuelve (anchura en mm, ocupada, agarre detectado)."""
