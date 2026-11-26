@@ -46,6 +46,47 @@ Para demos y pruebas importantes, mejor el PC Linux del laboratorio.
    contenedor; para un ejemplo de fuera: `docker cp ejemplos/control_robot.py proyecto-grupo-2-local_laboratorio-1:/tmp/`
    y luego `python3 /tmp/control_robot.py`.
 
+## Comandos para las primeras pruebas (escena y coger/soltar)
+
+Todo desde Ubuntu (WSL), en la carpeta del repo. Cada bloque `ros2`/`python3` va dentro del contenedor
+(`./lab.sh terminal`), y en cada terminal nueva hay que hacer antes:
+```bash
+cd /home/laboratorio/ros_workspace && source install/setup.bash
+```
+
+**Preparar** (cada vez que se cambie código o `mesa.yaml`, porque el script lee el `mesa.yaml` instalado):
+```bash
+./lab.sh iniciar --lab
+./lab.sh compilar
+```
+
+**Simulación**:
+1. Terminal 1: `./lab.sh sim 205` (se abre RViz).
+2. Terminal 2 (`./lab.sh terminal`):
+   ```bash
+   ros2 run signos_robot escena                                  # opcional: solo ver la escena en RViz
+   python3 pruebas/prueba_coger_soltar.py --sim                  # coge la B y la deja en el hueco 0
+   python3 pruebas/prueba_coger_soltar.py --sim --letra A --hueco 1
+   ```
+   El script carga la escena él mismo y, en cada ejecución, vuelve a poner las fichas en la bandeja.
+
+**Robot real** (siempre con alguien en la seta de emergencia):
+1. Terminal 1: `./lab.sh robot 205`.
+2. En la consola del robot: External Control → Play (ver "Uso en el laboratorio").
+3. Terminal 2 (`./lab.sh terminal`):
+   ```bash
+   python3 pruebas/prueba_coger_soltar.py --en-aire             # ensayo 5 cm por encima de la mesa
+   python3 pruebas/prueba_coger_soltar.py --letra B --hueco 0   # de verdad
+   ```
+   Cuando la pinza se para encima de la posición que dice `mesa.yaml`, se coloca la ficha debajo y se
+   pulsa Enter. Si se cierra por encima o por debajo de la ficha, se ajusta `mesa.z` en `mesa.yaml` y se compila.
+   Si el robot da `CONTROL_FAILED`, el programa External Control se ha parado: volver a darle a Play.
+
+**Tests** (sin ROS lanzado):
+```bash
+cd /home/laboratorio/ros_workspace/src/signos_robot && python3 -m pytest -q
+```
+
 ## Por qué
 
 - El driver de UR es un bucle de 500 Hz: el robot espera un comando del PC cada 2 ms y, si pasan más

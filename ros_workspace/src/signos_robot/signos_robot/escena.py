@@ -9,6 +9,8 @@ from math import cos, sin
 
 import yaml
 
+HUECO_FICHA_M = 0.0005
+
 
 def cajas_escena(config: dict, con_fichas: bool = True) -> list:
     """Devuelve las cajas de la escena como dicts {id, centro (x, y, z), tamano (x, y, z), yaw}. Sin ROS."""
@@ -37,7 +39,8 @@ def cajas_escena(config: dict, con_fichas: bool = True) -> list:
 
     if con_fichas:
         ancho_f, largo_f, alto_f = config["fichas"]["tamano"]
-        z_ficha = z_mesa + bandeja["grosor_base"] + alto_f / 2
+        # HUECO_FICHA_M por encima de la base: si se tocan, MoveIt lo cuenta como choque y no deja levantarla
+        z_ficha = z_mesa + bandeja["grosor_base"] + HUECO_FICHA_M + alto_f / 2
         for i, ficha in enumerate(config["fichas"]["simulacion"]):
             # theta apunta hacia la parte de arriba de la letra: ese es el eje largo de la ficha
             cajas.append({"id": f"ficha_{ficha['letra']}_{i}", "centro": (ficha["x"], ficha["y"], z_ficha),
@@ -45,21 +48,16 @@ def cajas_escena(config: dict, con_fichas: bool = True) -> list:
     return cajas
 
 
-def main() -> None:
-    import rclpy
-    from ament_index_python.packages import get_package_share_directory
-    from geometry_msgs.msg import Pose
-    from moveit_msgs.msg import CollisionObject, PlanningScene
-    from moveit_msgs.srv import ApplyPlanningScene
-    from shape_msgs.msg import SolidPrimitive
+# Colores en RViz (r, g, b, a) según el principio del id
+COLORES = {"mesa": (0.75, 0.75, 0.72, 1.0), "bandeja": (0.15, 0.15, 0.18, 1.0), "ficha": (0.95, 0.75, 0.35, 1.0)}
 
-    rclpy.init()
-    nodo = rclpy.create_node("escena")
-    defecto = os.path.join(get_package_share_directory("signos_bringup"), "config", "mesa.yaml")
-    ruta = nodo.declare_parameter("config", defecto).value
-    con_fichas = nodo.declare_parameter("fichas", True).value
-    with open(ruta) as f:
-        cajas = cajas_escena(yaml.safe_load(f), con_fichas)
+
+def escena_moveit(cajas: list):
+    """PlanningScene (diff) que añade las cajas a MoveIt, con sus colores."""
+    from geometry_msgs.msg import Pose
+    from moveit_msgs.msg import CollisionObject, ObjectColor, PlanningScene
+    from shape_msgs.msg import SolidPrimitive
+    from std_msgs.msg import ColorRGBA
 
     escena = PlanningScene(is_diff=True)
     escena.robot_state.is_diff = True
@@ -72,6 +70,24 @@ def main() -> None:
         objeto.primitives.append(SolidPrimitive(type=SolidPrimitive.BOX, dimensions=[float(v) for v in caja["tamano"]]))
         objeto.primitive_poses.append(pose)
         escena.world.collision_objects.append(objeto)
+        r, g, b, a = COLORES[caja["id"].split("_")[0]]
+        escena.object_colors.append(ObjectColor(id=caja["id"], color=ColorRGBA(r=r, g=g, b=b, a=a)))
+    return escena
+
+
+def main() -> None:
+    import rclpy
+    from ament_index_python.packages import get_package_share_directory
+    from moveit_msgs.srv import ApplyPlanningScene
+
+    rclpy.init()
+    nodo = rclpy.create_node("escena")
+    defecto = os.path.join(get_package_share_directory("signos_bringup"), "config", "mesa.yaml")
+    ruta = nodo.declare_parameter("config", defecto).value
+    con_fichas = nodo.declare_parameter("fichas", True).value
+    with open(ruta) as f:
+        cajas = cajas_escena(yaml.safe_load(f), con_fichas)
+    escena = escena_moveit(cajas)
 
     cliente = nodo.create_client(ApplyPlanningScene, "apply_planning_scene")
     nodo.get_logger().info("Esperando a MoveIt (apply_planning_scene)...")

@@ -14,9 +14,14 @@ bandeja:              # Tamaño provisional; en una esquina del lado del robot
   centro: [-0.18, 0.19]  # (x, y)
   ancho: 0.18         # Eje X, medida exterior
   fondo: 0.18         # Eje Y, medida exterior
-  grosor_base: 0.003  # (por medir)
+  grosor_base: 0.001  # Cartulina (por medir)
   altura_bordes: 0.015  # Desde la mesa
-  grosor_bordes: 0.005  # (por medir)
+  grosor_bordes: 0.001  # Cartulina (por medir)
+
+palabra:              # Zona donde se dejan las fichas, al otro lado de la mesa (por medir)
+  hueco_0: [0.08, 0.22]  # (x, y) del primer hueco
+  separacion: 0.03    # Entre huecos, hacia +X
+  theta: 1.5708       # Orientación "derecha" de la letra (ver Ficha.msg): parte de arriba hacia +Y (por confirmar)
 
 fichas:
   tamano: [0.018, 0.020, 0.005]  # Ancho (lado que coge la pinza), largo, alto

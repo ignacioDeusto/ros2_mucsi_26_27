@@ -35,7 +35,7 @@ def test_fichas_dentro_de_la_bandeja_y_sobre_su_base():
     for f in fichas:
         x, y, z = f["centro"]
         assert x_min + radio <= x <= x_max - radio and y_min + radio <= y <= y_max - radio, f["id"]
-        assert abs(z - f["tamano"][2] / 2 - (config["mesa"]["z"] + b["grosor_base"])) < 1e-9
+        assert abs(z - f["tamano"][2] / 2 - (config["mesa"]["z"] + b["grosor_base"])) < 1e-3
 
 
 def test_bandeja_dentro_de_la_mesa():
