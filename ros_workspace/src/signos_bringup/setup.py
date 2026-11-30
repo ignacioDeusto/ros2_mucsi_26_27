@@ -27,6 +27,8 @@ setup(
     },
     entry_points={
         'console_scripts': [
+            'fichas_falsas = signos_bringup.fichas_falsas:main',
+            'gestos_falsos = signos_bringup.gestos_falsos:main',
         ],
     },
 )
