@@ -24,6 +24,7 @@ setup(
     },
     entry_points={
         'console_scripts': [
+            'escena = signos_robot.escena:main',
         ],
     },
 )

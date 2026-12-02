@@ -1,6 +1,7 @@
 """Acceso a la pinza OnRobot RG2 (real o simulada)."""
 
 from math import asin
+from threading import Lock
 from typing import Tuple
 from xmlrpc.client import ServerProxy
 
@@ -26,26 +27,31 @@ def posiciones_articulaciones(anchura: float) -> list:
 
 
 class PinzaReal:
-    """Pinza conectada al robot UR: lectura por RTDE y órdenes por XML-RPC."""
+    """Pinza conectada al robot UR: lectura y órdenes por XML-RPC.
+
+    Los registros RTDE (36/37) se quedan congelados en el robot 205, así que el estado también se lee por XML-RPC.
+    """
 
     def __init__(self, robot_ip: str) -> None:
-        import rtde_receive
-
         self.robot_ip = robot_ip
-        self.rtde_receive_ = rtde_receive.RTDEReceiveInterface(robot_ip, use_upper_range_registers=True)
-        self.servidor = ServerProxy(f"http://{robot_ip}:41414")
+        # La barra final es necesaria: sin ruta, xmlrpc usa /RPC2 y el servidor de la RG2 responde 404
+        self.servidor = ServerProxy(f"http://{robot_ip}:41414/")
+        # El temporizador y la acción usan la pinza desde hilos distintos y ServerProxy no es thread-safe
+        self.cerrojo = Lock()
 
     def leer_estado(self) -> Tuple[float, bool, bool]:
         """Devuelve (anchura en mm, ocupada, agarre detectado)."""
-        anchura = self.rtde_receive_.getOutputDoubleRegister(36)
-        ocupada = self.rtde_receive_.getOutputIntRegister(36)
-        agarre = self.rtde_receive_.getOutputIntRegister(37)
-        return anchura, bool(ocupada), bool(agarre)
+        with self.cerrojo:
+            anchura = self.servidor.rg_get_width(0)
+            ocupada = self.servidor.rg_get_busy(0)
+            agarre = self.servidor.rg_get_grip_detected(0)
+        return float(anchura), bool(ocupada), bool(agarre)
 
     def mover(self, anchura: float, fuerza: float) -> None:
         if anchura < 0.0 or anchura > ANCHURA_MAXIMA_MM:
             return
-        self.servidor.rg_grip(0, float(anchura), float(fuerza))
+        with self.cerrojo:
+            self.servidor.rg_grip(0, float(anchura), float(fuerza))
 
 
 class PinzaSimulada:

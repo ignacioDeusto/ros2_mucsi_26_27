@@ -19,7 +19,7 @@ from rg2_driver.gripper_state import (
     posiciones_articulaciones,
 )
 
-FRECUENCIA_HZ = 60.0
+FRECUENCIA_HZ = 10.0  # Cada lectura de la pinza real son 3 llamadas XML-RPC
 TIMEOUT_S = 10.0
 
 

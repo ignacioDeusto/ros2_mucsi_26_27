@@ -1,0 +1,33 @@
+# Medidas del montaje, en metros y radianes, en el marco world del robot 205:
+# origen en el centro de la base, z hacia arriba. El robot está sobre una superficie aparte, justo fuera de la mesa
+# (por eso la mesa queda más baja que la base). La mesa empieza a y_borde de la base y se extiende hacia +Y,
+# centrada en X. (por medir) = valor aproximado pendiente de confirmar.
+
+mesa:
+  z: -0.012           # Superficie de la mesa respecto a la base (medido en el robot real el 23/11)
+  ancho: 0.65         # Eje X
+  fondo: 0.50         # Eje Y
+  y_borde: 0.07       # Del centro de la base al borde de la mesa más cercano al robot (por medir)
+  grosor: 0.03
+
+bandeja:              # Tamaño provisional; en una esquina del lado del robot
+  centro: [-0.18, 0.25]  # (x, y). Separada de la base: más cerca, el brazo se encoge demasiado
+  ancho: 0.18         # Eje X, medida exterior
+  fondo: 0.18         # Eje Y, medida exterior
+  grosor_base: 0.001  # Cartulina (por medir)
+  altura_bordes: 0.015  # Desde la mesa
+  grosor_bordes: 0.001  # Cartulina (por medir)
+
+palabra:              # Zona donde se dejan las fichas, al otro lado de la mesa (por medir)
+  hueco_0: [0.05, 0.30]  # (x, y) del primer hueco; el último (0.20, 0.30) queda a ~36 cm de la base
+  separacion: 0.03    # Entre huecos, hacia +X
+  theta: 1.5708       # Orientación "derecha" de la letra (ver Ficha.msg): parte de arriba hacia +Y (por confirmar)
+
+fichas:
+  tamano: [0.018, 0.020, 0.005]  # Ancho (lado que coge la pinza), largo, alto
+  # Fichas de ejemplo para la simulación: (x, y) del centro y theta (orientación de la letra, ver Ficha.msg)
+  simulacion:
+    - {letra: B, x: -0.13, y: 0.20, theta: 0.0}
+    - {letra: O, x: -0.18, y: 0.26, theta: 0.8}
+    - {letra: L, x: -0.23, y: 0.21, theta: -0.5}
+    - {letra: A, x: -0.21, y: 0.31, theta: 1.57}
