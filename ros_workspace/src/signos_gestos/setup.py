@@ -24,6 +24,7 @@ setup(
     },
     entry_points={
         'console_scripts': [
+            'nodo_gestos = signos_gestos.nodo_gestos:main',
         ],
     },
 )
