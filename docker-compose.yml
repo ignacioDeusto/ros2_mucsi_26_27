@@ -48,6 +48,8 @@ services:
       - /dev/shm:rw
     environment:
       - DISPLAY=${DISPLAY:-0}
+      # ROS (DDS) solo entre procesos de este PC: con network_mode host, si no, se mezcla con los otros robots del laboratorio
+      - ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
       - LD_LIBRARY_PATH=/usr/local/nvidia/lib64
       - NVIDIA_VISIBLE_DEVICES=all
       - NVIDIA_DRIVER_CAPABILITIES=compute,utility
@@ -77,3 +79,5 @@ services:
       - /dev/shm:rw
     environment:
       - DISPLAY=${DISPLAY:-0}
+      # ROS (DDS) solo entre procesos de este PC: con network_mode host, si no, se mezcla con los otros robots del laboratorio
+      - ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST

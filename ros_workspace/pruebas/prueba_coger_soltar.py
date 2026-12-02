@@ -198,7 +198,7 @@ def main() -> None:
         destino_abajo = copy.deepcopy(destino_encima)
         destino_abajo.position.z = z_dejar
         control.get_logger().info(f"Dejándola en el hueco {args.hueco}: x={x_hueco:.3f} y={palabra['hueco_0'][1]:.3f}")
-        mover(control, destino_encima, "ir encima del hueco")
+        mover_lineal(control, destino_encima, "ir encima del hueco")
         velocidad(VELOCIDAD_APROXIMACION)
         mover_lineal(control, destino_abajo, "bajar al hueco")
         control.mover_pinza(ANCHURA_ABIERTA_MM, FUERZA_N)
