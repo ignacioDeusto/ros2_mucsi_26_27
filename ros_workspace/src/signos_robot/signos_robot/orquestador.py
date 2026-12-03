@@ -45,7 +45,7 @@ class Estado(Enum):
 
 
 def misma_ficha(a, b, tolerancia=TOLERANCIA_M):
-    """True si dos fichas (dicts con x, y en metros) están en el mismo sitio."""
+    """Di si dos fichas (dicts con x, y en metros) están en el mismo sitio."""
     return hypot(a['x'] - b['x'], a['y'] - b['y']) < tolerancia
 
 
