@@ -25,6 +25,7 @@ setup(
     entry_points={
         'console_scripts': [
             'escena = signos_robot.escena:main',
+            'probar_coger_dejar = signos_robot.coger_dejar:main',
         ],
     },
 )
