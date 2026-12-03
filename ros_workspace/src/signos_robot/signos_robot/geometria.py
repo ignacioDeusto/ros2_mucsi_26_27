@@ -1,7 +1,4 @@
-"""Cuentas de coger y dejar fichas, sin ROS: giros de la pinza, alturas y huecos (C2).
-
-Ángulos en radianes en el plano XY de world. theta es la orientación de la letra (ver Ficha.msg).
-"""
+"""Cuentas de coger y dejar fichas, sin ROS (C2). Ángulos en rad en el plano XY de world."""
 
 from math import cos, hypot, pi, sin
 
@@ -11,22 +8,33 @@ def normalizar(angulo: float, periodo: float = 2 * pi) -> float:
     return (angulo + periodo / 2) % periodo - periodo / 2
 
 
-def giro_coger(theta: float, direccion_cierre: float) -> float:
-    """Cuánto girar la pinza (alrededor de Z) para que los dedos cierren sobre el lado de 18 mm de la ficha.
+# Con la pinza hacia abajo: cierre de los dedos = DESFASE_CIERRE + base - muñeca (medido en simulación)
+DESFASE_CIERRE = pi / 2
 
-    El lado largo (20 mm) va en la dirección de theta, así que los dedos tienen que cerrar en perpendicular.
-    La pinza es simétrica: basta girar como mucho ±90°.
+
+def muneca(cierre: float, base: float) -> float:
+    """Ángulo de la muñeca (wrist_3) para que los dedos cierren en `cierre`."""
+    return normalizar(DESFASE_CIERRE + base - cierre)
+
+
+def cierre_coger(theta: float, theta_destino: float, base_palabra: float) -> float:
+    """Dirección de cierre para coger la ficha: perpendicular a theta (lado de 18 mm).
+
+    Hay dos opciones (giradas 180°); se elige la que deja la muñeca más cerca de 0 al dejarla,
+    porque MoveIt no sabe pasar la muñeca por ±pi.
     """
-    return normalizar(theta + pi / 2 - direccion_cierre, pi)
+    opciones = (theta + pi / 2, theta - pi / 2)
+    mejor = min(opciones, key=lambda c: abs(muneca(cierre_dejar(theta, c, theta_destino), base_palabra)))
+    return normalizar(mejor)
 
 
-def giro_dejar(theta_ficha: float, theta_destino: float) -> float:
-    """Cuánto girar la pinza con la ficha cogida para que la letra quede en theta_destino."""
-    return normalizar(theta_destino - theta_ficha)
+def cierre_dejar(theta: float, cierre: float, theta_destino: float) -> float:
+    """Dirección de cierre al dejar la ficha con la letra en theta_destino."""
+    return normalizar(theta_destino + cierre - theta)
 
 
 def girar_z(q: tuple, angulo: float) -> tuple:
-    """Cuaternión (x, y, z, w) girado `angulo` alrededor del eje Z de world."""
+    """Cuaternión (x, y, z, w) girado `angulo` en Z."""
     x, y, z, w = q
     s, c = sin(angulo / 2), cos(angulo / 2)
     return (c * x - s * y, c * y + s * x, c * z + s * w, c * w - s * z)
@@ -40,14 +48,14 @@ def posicion_hueco(config: dict, n: int) -> tuple:
 
 
 def alturas(config: dict) -> tuple:
-    """Altura de wrist_3_link (z_coger, z_dejar): con la ficha en la bandeja y al soltarla en la mesa."""
+    """Altura de la muñeca (z_coger, z_dejar): en la bandeja y en la mesa."""
     robot, z_mesa = config["robot"], config["mesa"]["z"]
     punta = robot["altura_agarre"] + robot["longitud_pinza"]
     return z_mesa + config["bandeja"]["grosor_base"] + punta, z_mesa + punta + robot["margen_dejar"]
 
 
 def objeto_cercano(objetos: dict, x: float, y: float, tolerancia: float = 0.01):
-    """Id del objeto {id: (x, y)} más cercano a (x, y) si está a menos de `tolerancia`, si no None."""
+    """Id del objeto {id: (x, y)} a menos de `tolerancia` de (x, y), o None."""
     cerca = [(hypot(ox - x, oy - y), ident) for ident, (ox, oy) in objetos.items()]
     distancia, ident = min(cerca, default=(None, None))
     return ident if cerca and distancia < tolerancia else None
