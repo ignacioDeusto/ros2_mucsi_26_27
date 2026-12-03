@@ -39,6 +39,20 @@ ros2 topic echo /signos/fichas
 ros2 topic echo /signos/palabra
 ```
 
+## Con el orquestador (R1)
+
+Tres terminales dentro del contenedor, cada una con `cd ~/ros_workspace && source install/setup.bash`:
+
+```bash
+ros2 launch signos_bringup simulacion.launch.py                      # 1: robot simulado + fichas falsas
+ros2 run signos_robot orquestador                                    # 2: cuando MoveIt diga "You can start planning now!"
+ros2 run signos_bringup gestos_falsos --ros-args -p palabra:=BOLA    # 3: la palabra
+```
+
+El orquestador pone él mismo la escena (con las fichas de ejemplo en simulación) y avisa en el log de cada paso:
+`Busco una B para el hueco 0…`, `Cojo la B…`, `Dejo la B en el hueco 0`, `Voy a home`… y al final
+`Palabra «BOLA» colocada`. Si algo falla al ir a home o al dejar una ficha, dice `ERROR` y el robot se queda quieto.
+
 ## Lo que hay que saber
 
 - **Las fichas no desaparecen.** `fichas_falsas` no sabe qué fichas ha cogido el robot y las sigue publicando todas.
@@ -58,3 +72,17 @@ ros2 topic echo /signos/palabra
 - `simulacion.launch.py launch_rviz:=false palabra:=BOLA`: MoveIt arranca ("You can start planning now!"), no muere
   ningún proceso y los dos nodos publican. El único `[ERROR]` es el aviso de MoveIt de que no hay sensor 3D para el
   octomap, que no afecta.
+
+## Comprobado (03-12, Keltse, contenedor `desktop` en Windows): orquestador con BOLA
+
+- **Funciona** el ciclo completo de la máquina de estados con los nodos falsos: recibe la palabra, va a home, espera
+  una detección posterior, coge la **B** y la deja en el hueco 0, vuelve a home, coge la **O** y la deja en el hueco 1.
+- **Falla al subir después de soltar la O** (`No se ha podido subir (¿fuera de alcance o choca con algo?)`) y el
+  orquestador pasa a `ERROR`, como debe. En el hueco 0 no pasa.
+- **Causa probable** (C2, `coger_dejar.dejar()`): para soltar, la pinza se abre a `pinza.anchura_abierta` = 40 mm,
+  es decir, cada dedo a 20 mm del centro de la ficha. Con la letra derecha los dedos se abren a lo largo de la fila
+  de huecos, y el borde de la ficha del hueco anterior está a 30 − 9 = **21 mm** (`palabra.separacion` = 30 mm,
+  ficha de 18 mm). El dedo se mete en la ficha de al lado: MoveIt empieza en colisión y no planifica la subida.
+  Con el robot real el dedo la empujaría.
+- **Arreglo propuesto:** una apertura propia para soltar, menor que la de coger (p. ej. `pinza.anchura_soltar: 26.0`,
+  18 mm de ficha + 4 mm por lado) y usarla en `dejar()`. Pendiente de comprobar.
