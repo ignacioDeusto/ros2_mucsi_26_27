@@ -23,6 +23,23 @@ palabra:              # Zona donde se dejan las fichas, al otro lado de la mesa 
   separacion: 0.03    # Entre huecos, hacia +X
   theta: 1.5708       # Orientación "derecha" de la letra (ver Ficha.msg): parte de arriba hacia +Y (por confirmar)
 
+robot:                # Coger y dejar (signos_robot/coger_dejar.py)
+  home: [0.0, -1.5708, -1.5708, -1.5708, 1.5708, 0.0]  # Articulaciones (rad), pinza hacia abajo. Pendiente: fuera de la cámara
+  palabra: [-1.55, -1.5708, -1.5708, -1.5708, 1.5708, 0.0]  # Encima de la palabra (home girando la base)
+  longitud_pinza: 0.233     # De wrist_3_link a la punta de los dedos cerrados sobre la ficha (medido en el modelo)
+  altura_agarre: 0.0015     # Punta de los dedos sobre la superficie al cerrar
+  altura_aproximacion: 0.05 # Cuánto por encima se para antes de bajar despacio
+  altura_transporte: 0.10   # Cuánto sube la ficha antes de llevarla a la palabra
+  margen_dejar: 0.001       # Se suelta la ficha este poco más alto, para no aplastarla
+  velocidad_general: 0.1    # Fracción de la velocidad máxima del robot
+  velocidad_aproximacion: 0.03
+
+pinza:                # mm y N
+  anchura_abierta: 40.0
+  anchura_cerrada: 15.0     # Algo menor que la ficha (18 mm), para que apriete. Con ficha se para a 17-18 mm (medido)
+  fuerza: 20.0
+  margen_agarre: 1.0        # Hay ficha si la pinza se para al menos esto por encima de anchura_cerrada (> 16 mm)
+
 fichas:
   tamano: [0.018, 0.020, 0.005]  # Ancho (lado que coge la pinza), largo, alto
   # Fichas de ejemplo para la simulación: (x, y) del centro y theta (orientación de la letra, ver Ficha.msg)
