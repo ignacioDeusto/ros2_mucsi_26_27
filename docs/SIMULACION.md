@@ -1,8 +1,7 @@
 # Simulación con nodos falsos
 
 Para desarrollar el robot sin cámaras ni visión: el robot 205 simulado (MoveIt, RViz y la pinza) y dos nodos
-falsos que publican lo mismo que publicarán `signos_gestos` y `signos_fichas`. Está en `signos_bringup`. Es el
-paso 1 de la integración con robótica de [`PLAN_FICHAS.md`](PLAN_FICHAS.md).
+falsos que publican lo mismo que publicarán `signos_gestos` y `signos_fichas`. Está en `signos_bringup`.
 
 | Nodo | Topic | Qué publica |
 |---|---|---|
@@ -47,9 +46,8 @@ ros2 topic echo /signos/palabra
   poner más fichas de esa letra en `fichas.simulacion`.
 - **Las fichas de ejemplo están en `mesa.yaml`**, las mismas que la escena pone en MoveIt. Hay un test que comprueba
   que caen dentro de la bandeja.
-- **La escena de MoveIt** (`ros2 run signos_robot escena`) todavía no está en el launch: se añade cuando se fusione
-  `robot-escena-simulacion`. Hasta entonces, se lanza aparte desde esa rama.
-- `mesa.yaml` es el mismo fichero que en `robot-escena-simulacion`, así que al juntar las dos ramas no hay conflicto.
+- **La escena de MoveIt** no está en este launch: se lanza aparte, cuando MoveIt ya ha arrancado, con
+  `ros2 run signos_robot escena`. El launch del sistema completo (R2) la juntará con el orquestador.
 
 ## Comprobado (30-11, en el contenedor `mucsi_26_27_desktop_novnc`)
 

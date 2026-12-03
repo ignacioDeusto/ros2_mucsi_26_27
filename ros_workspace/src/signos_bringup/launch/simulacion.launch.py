@@ -11,8 +11,7 @@ Simulación del sistema: robot 205 simulado (MoveIt, RViz y la pinza) con los no
 - gestos_falsos solo se lanza con `palabra` (una letra cada 2 s): un launch no puede leer el
   teclado, así que para deletrear a mano se lanza aparte con ros2 run.
 
-La escena de MoveIt (ros2 run signos_robot escena) se añadirá aquí cuando se fusione la rama
-robot-escena-simulacion.
+La escena de MoveIt se lanza aparte con ros2 run signos_robot escena.
 """
 
 from launch import LaunchDescription
