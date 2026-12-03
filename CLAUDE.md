@@ -1,8 +1,9 @@
 # Transcriptor robótico de lengua de signos — Grupo 2
 
-Una persona deletrea una palabra con el alfabeto dactilológico delante de una cámara. Cada vez que se valida una letra,
-el robot UR3e (con pinza RG2) coge la ficha de esa letra de una bandeja y la deja, derecha, en el siguiente hueco
-de la zona de la palabra. La palabra termina cuando la persona baja los brazos.
+Una persona deletrea una palabra con el alfabeto dactilológico delante de una cámara, y controla la palabra con gestos
+de la cara delante de otra: un guiño para empezar, inclinar la cabeza para borrar la última letra y cerrar los ojos
+para terminar. Cuando la palabra está terminada, el robot UR3e (con pinza RG2) coge de una bandeja la ficha de cada
+letra y la deja, derecha, en el siguiente hueco de la zona de la palabra.
 
 Proyecto conjunto de Robótica y Visión por Computador. **No hay enunciado oficial**: este fichero y
 `docs/` son la referencia. La entrega es el propio repositorio y la defensa es el día del examen, con una demo en
@@ -20,11 +21,12 @@ vivo con el robot real.
 - 6 letras: A, B, L, O, V, W. Palabras de hasta 6 letras, sin comprobar contra un diccionario (vale cualquier secuencia).
 - Los dos módulos de visión implementados **dos veces**, una clásica (solo OpenCV) y otra con deep learning,
   y se elige cuál usar al lanzar.
-- El robot real forma la palabra letra a letra, con las fichas derechas y en una zona fija.
+- La palabra se controla con gestos de la cara (ver «Control con la cara»).
+- El robot real forma la palabra terminada ficha a ficha, con las fichas derechas y en una zona fija.
 - Una palabra por ejecución. Las personas vuelven a colocar las fichas en la bandeja a mano.
 
 **Extras (solo cuando el mínimo funcione):** más letras (aunque algunas sean solo para DL), modo "palabra completa",
-varias palabras seguidas, corregir letras. En la demo se usan las letras que soporten **los dos** métodos.
+varias palabras seguidas. En la demo se usan las letras que soporten **los dos** métodos.
 
 **Descartado por ahora:** fichas apiladas y comprobación de que la palabra existe.
 
@@ -42,8 +44,9 @@ varias palabras seguidas, corregir letras. En la demo se usan las letras que sop
   la altura de agarre y los bordes de la bandeja se ajustan en `mesa.yaml`, no en el código.
 - **Zona de la palabra**: 6 huecos fijos en fila delante del robot. La orientación "derecha" (con la letra legible)
   la marca una cara principal de la mesa.
-- **Cámaras**: ELP USB, propias. Una cenital fija en trípode para la bandeja, otra para las manos y,
-  opcionalmente, una tercera para la vista general. Se lanzan con `usb_cam` en espacios de nombres distintos (ver `robot_y_camara.launch.py`).
+- **Cámaras**: ELP USB, propias. Una cenital fija en trípode para la bandeja, otra para las manos, otra para la cara
+  (sin la cara en la cámara de las manos: su piel entra en la máscara de la vía clásica) y, opcionalmente, una cuarta
+  para la vista general. Se lanzan con `usb_cam` en espacios de nombres distintos (ver `robot_y_camara.launch.py`).
 
 ## Arquitectura
 
@@ -62,7 +65,8 @@ requirements.txt                    # Dependencias pip extra (DL, MediaPipe…)
 ```
 
 ```
-cámara manos ──► signos_gestos ──/signos/palabra──►┐
+cámara manos ─┐
+cámara cara ──┴► signos_gestos ──/signos/palabra──►┐
                                                    ├─► signos_robot ──► MoveIt 2 + rg2_driver ──► UR3e 205
 cámara bandeja ─► signos_fichas ──/signos/fichas──►┘
 ```
@@ -74,12 +78,23 @@ Cambiar el contrato afecta a los tres módulos: **solo se cambia con un PR revis
 ```
 # PalabraEnCurso.msg  →  topic /signos/palabra  (lo publica signos_gestos)
 string texto        # palabra validada hasta ahora, en mayúsculas: "B", "BO", "BOL"...
-bool terminada      # true cuando la persona baja los brazos
+bool terminada      # true cuando la persona cierra los ojos para terminar la palabra
 ```
-- Se vuelve a publicar la palabra **entera** cada vez que se valida una letra. El robot coloca `texto[n_colocadas:]`,
-  así que si se pierde un mensaje no pasa nada.
+- Se vuelve a publicar la palabra **entera** cada vez que cambia (letra nueva o letra borrada). Mientras
+  `terminada` es `false` la palabra todavía puede cambiar, así que el robot **no coloca nada**: espera al primer mensaje
+  con `terminada = true` y coloca su `texto` completo. Si se pierde un mensaje no pasa nada.
 - Una letra solo es válida si el gesto se mantiene estable durante un tiempo configurable. La misma letra puede repetirse
   (LOBO) si entre medias hay una pausa o un cambio de gesto.
+
+**Control con la cara** (lo hace `signos_gestos`; detalle en `signos_gestos/docs/CONTROL_CARA.md`):
+
+```
+ESPERANDO ──guiño──► ESCUCHANDO ──ojos cerrados ~1 s──► TERMINADA (terminada = true)
+                       │    ▲
+                       └────┘ cabeza inclinada: borra la última letra
+```
+- En ESPERANDO y TERMINADA se ignora la mano. Cada gesto tiene que mantenerse un tiempo y hay que volver a la cara
+  normal antes del siguiente, para que un parpadeo no termine la palabra.
 
 ```
 # Ficha.msg
@@ -100,7 +115,7 @@ Ficha[] fichas           # TODAS las fichas detectadas dentro de la bandeja
 ### Robot (`signos_robot`)
 
 Es una máquina de estados con un único nodo orquestador:
-1. Espera a que `/signos/palabra` traiga una letra nueva.
+1. Espera a que `/signos/palabra` traiga `terminada = true`. Después repite los pasos 2-5 para cada letra de `texto`.
 2. Va a `home` (fuera del campo de la cámara de la bandeja) y espera una `FichaArray` con `stamp` posterior a su llegada.
    Se vuelve a detectar **antes de cada ficha**.
 3. Elige una ficha con esa letra. Si no hay ninguna, avisa por log, se queda en `home` y lo reintenta cada X s.
