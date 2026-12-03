@@ -26,6 +26,7 @@ setup(
         'console_scripts': [
             'escena = signos_robot.escena:main',
             'probar_coger_dejar = signos_robot.coger_dejar:main',
+            'orquestador = signos_robot.nodo_orquestador:main',
         ],
     },
 )
