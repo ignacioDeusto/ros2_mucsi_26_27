@@ -49,6 +49,10 @@ ros2 run signos_robot orquestador                                    # 2: cuando
 ros2 run signos_bringup gestos_falsos --ros-args -p palabra:=BOLA    # 3: la palabra
 ```
 
+El robot **no se mueve hasta que la palabra está terminada** (CLAUDE.md: mientras se deletrea, la persona puede
+borrar letras). Con `palabra:=BOLA`, `gestos_falsos` manda una letra cada 2 s y la palabra terminada al final, así
+que el robot espera unos 8 s; en el log van saliendo `Palabra en curso: «B»`, `«BO»`…
+
 El orquestador pone él mismo la escena (con las fichas de ejemplo en simulación) y avisa en el log de cada paso:
 `Busco una B para el hueco 0…`, `Cojo la B…`, `Dejo la B en el hueco 0`, `Voy a home`… y al final
 `Palabra «BOLA» colocada`. Si algo falla al ir a home o al dejar una ficha, dice `ERROR` y el robot se queda quieto.

@@ -44,14 +44,14 @@ class RobotFalso:
 
 def ejecutar(orq, robot, palabras, fichas=BANDEJA):
     """Corre bucle() con un reloj falso. `palabras`: lista de (texto, terminada) que van llegando,
-    una cada vez que el robot espera una letra. Las fichas llegan cada vez que espera."""
+    una cada vez que el robot espera la palabra. Las fichas llegan cada vez que espera."""
     reloj = {'t': 0.0}
     pendientes = list(palabras)
     log = []
 
     def esperar(segundos):
         reloj['t'] += segundos
-        if orq.estado == Estado.ESPERA_LETRA and pendientes:
+        if orq.estado == Estado.ESPERA_PALABRA and pendientes:
             orq.palabra(*pendientes.pop(0))            # llega /signos/palabra
         orq.fichas(fichas, stamp=reloj['t'])           # llega /signos/fichas (imagen de ahora)
         if reloj['t'] > 1000:
@@ -75,12 +75,14 @@ def test_bola_completa():
     assert log[-1] == 'Palabra «BOLA» colocada'
 
 
-def test_letra_a_letra_como_llega_de_gestos():
+def test_espera_a_la_palabra_terminada_aunque_se_borren_letras():
+    """Como llega de gestos con el control por la cara: se deletrea, se borra la A y se termina."""
     robot = RobotFalso()
-    palabras = [('B', False), ('BO', False), ('BO', True)]
-    final, _ = ejecutar(Orquestador(), robot, palabras)
+    palabras = [('B', False), ('BA', False), ('B', False), ('BO', False), ('BO', True)]
+    final, log = ejecutar(Orquestador(), robot, palabras)
     assert final == Estado.FIN
-    assert [o for o in robot.ordenes if o.startswith('dejar')] == ['dejar 0', 'dejar 1']
+    assert robot.ordenes == ['home', 'coger B', 'dejar 0', 'home', 'coger O', 'dejar 1', 'home']
+    assert 'Espero a que la palabra esté terminada' in log
 
 
 def test_reintenta_coger_y_lo_dice_en_el_log():
@@ -100,7 +102,7 @@ def test_sin_ficha_espera_y_reintenta_hasta_que_aparece():
     def esperar(segundos):
         reloj['t'] += segundos
         reloj['esperas'] += 1
-        if orq.estado == Estado.ESPERA_LETRA and not orq.texto:
+        if orq.estado == Estado.ESPERA_PALABRA and not orq.texto:
             orq.palabra('W', True)
         # La W solo aparece en la bandeja a partir de la tercera espera
         hay_w = [{'letra': 'W', 'x': 0.0, 'y': 0.25, 'theta': 0.0, 'confianza': 1.0}]
