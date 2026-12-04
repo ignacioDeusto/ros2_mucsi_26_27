@@ -104,7 +104,7 @@ class CogerDejar:
             self._mover(encima, "ir encima del hueco")
             self.control.velocidad = self.robot["velocidad_aproximacion"]
             self._mover(abajo, "bajar al hueco")
-            self.control.mover_pinza(self.pinza["anchura_abierta"], self.pinza["fuerza"])
+            self.control.mover_pinza(self.pinza["anchura_soltar"], self.pinza["fuerza"])
             self._soltar(id_ficha)
             self.cogida = None
             self._mover(encima, "subir")
