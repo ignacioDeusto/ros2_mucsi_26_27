@@ -20,8 +20,8 @@ bandeja:              # Tamaño provisional; en una esquina del lado del robot
 
 palabra:              # Zona donde se dejan las fichas, enfrente de la bandeja (por medir)
   hueco_0: [0.265, 0.25]  # (x, y) del primer hueco, a ~36 cm de la base; el último queda en (0.09, 0.25)
-  separacion: -0.035  # Entre huecos, hacia -X: de izquierda a derecha para quien lee desde enfrente.
-                      # Con 30 mm el dedo toca la ficha del hueco anterior al soltar
+  separacion: -0.040  # Entre huecos, hacia -X: de izquierda a derecha para quien lee desde enfrente.
+                      # Con 30 mm y 35 mm el dedo toca la ficha del hueco anterior al soltar (simulación, 04-12)
   theta: -1.5708      # Orientación "derecha" de la letra (ver Ficha.msg): parte de arriba hacia el robot (-Y),
                       # para que se lea desde el lado de enfrente
 
@@ -38,7 +38,10 @@ robot:                # Coger y dejar (signos_robot/coger_dejar.py)
 
 pinza:                # mm y N
   anchura_abierta: 40.0
-  anchura_soltar: 26.0      # Menor que abierta, para no tocar la ficha del hueco anterior
+  anchura_soltar: 32.0      # Menor que abierta, para no tocar la ficha del hueco anterior. Cada dedo queda a 16 mm
+                            # del centro: 7 mm de la ficha que suelta y, con los huecos a 40 mm, 15 mm de la vecina.
+                            # Probado en simulación (04-12): con 26 mm toca la ficha que suelta; con 32 mm y huecos
+                            # a 35 mm, la vecina
   anchura_cerrada: 15.0     # Algo menor que la ficha (18 mm), para que apriete. Con ficha se para a 17-18 mm (medido)
   fuerza: 20.0
   margen_agarre: 1.0        # Hay ficha si la pinza se para al menos esto por encima de anchura_cerrada (> 16 mm)
