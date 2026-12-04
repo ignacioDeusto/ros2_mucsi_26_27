@@ -90,3 +90,17 @@ El orquestador pone él mismo la escena (con las fichas de ejemplo en simulació
   Con el robot real el dedo la empujaría.
 - **Arreglo propuesto:** una apertura propia para soltar, menor que la de coger (p. ej. `pinza.anchura_soltar: 26.0`,
   18 mm de ficha + 4 mm por lado) y usarla en `dejar()`. Pendiente de comprobar.
+
+## Comprobado (04-12, Keltse): BOLA entera con el orquestador
+
+Con el orquestador que espera a la palabra terminada y la zona de la palabra nueva (enfrente de la bandeja):
+
+| `separacion` | `anchura_soltar` | Resultado |
+|---|---|---|
+| 35 mm | 26 mm | Falla al subir en el hueco 0: el dedo toca la ficha que acaba de soltar |
+| 35 mm | 32 mm | Hueco 0 bien; falla al subir en el hueco 1: el dedo toca la ficha vecina |
+| **40 mm** | **32 mm** | **BOLA colocada entera**, sin choques |
+
+El modelo de colisión de los dedos es más grueso que lo que da la anchura: hacen falta unos 7 mm entre el dedo y la
+ficha que se suelta, y más de 10 mm con la vecina. Con los huecos a 35 mm no hay ninguna apertura que valga para las
+dos cosas. Con 40 mm, el último hueco queda en (0.065, 0.25), a 26 cm de la base.
