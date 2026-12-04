@@ -9,14 +9,17 @@ Máquina de estados (CLAUDE.md, apartado «Robot»)
     IR_HOME ──llega──► ¿letra pendiente? ──sí──► ESPERA_FICHAS ──ficha──► COGER ──ok──► DEJAR
        ▲                      │ no                    │ ninguna            │ falla       │ ok
        │                      ▼                       ▼                    │ N veces     │
-       │               ESPERA_LETRA ◄──┐         SIN_FICHA ──X s──►        │             │
-       │               (o FIN si la    │         ESPERA_FICHAS             ▼             │
-       │                palabra ha     │                              descartar ficha    │
-       │                terminado)     └── llega una letra ──► ESPERA_FICHAS            │
+       │              ESPERA_PALABRA ◄─┐         SIN_FICHA ──X s──►        │             │
+       │               (o FIN si ya    │         ESPERA_FICHAS             ▼             │
+       │                está colocada) └── palabra terminada ──► ESPERA_FICHAS          │
+       │                                                              descartar ficha    │
        └──────────────────────────────────────────────────────────────────────────────┘
 
-- La palabra llega entera cada vez (`texto`): se coloca texto[n_colocadas:], así que si se
-  pierde un mensaje no pasa nada. Solo hay `n_huecos` huecos: lo que sobre no se coloca.
+- El robot NO coloca nada mientras la palabra se está deletreando: la persona puede borrar la
+  última letra (gesto de la cara), así que hasta `terminada = true` la palabra puede cambiar.
+  Se queda con el `texto` del PRIMER mensaje con `terminada = true` y lo coloca entero, letra a
+  letra; los mensajes de después se ignoran (una palabra por ejecución).
+- Solo hay `n_huecos` huecos: lo que sobre no se coloca.
 - Antes de CADA ficha el robot vuelve a home (fuera del campo de la cámara) y solo vale una
   detección con `stamp` posterior a su llegada: la de antes puede ser de cuando el brazo tapaba
   la bandeja o no tener en cuenta la ficha que acaba de coger.
@@ -35,7 +38,7 @@ TOLERANCIA_M = 0.01
 
 class Estado(Enum):
     IR_HOME = 'ir_home'                # el nodo lleva el robot a home
-    ESPERA_LETRA = 'espera_letra'      # en home, sin letra que colocar
+    ESPERA_PALABRA = 'espera_palabra'  # en home, esperando a que la palabra esté terminada
     ESPERA_FICHAS = 'espera_fichas'    # en home, esperando una detección posterior a t_minimo
     SIN_FICHA = 'sin_ficha'            # no hay ficha de la letra: el nodo reintenta cada X s
     COGER = 'coger'                    # el nodo coge self.ficha
@@ -97,11 +100,15 @@ class Orquestador:
 
     # ------------------------------------------------------------------ eventos
     def palabra(self, texto, terminada):
-        """Llega un PalabraEnCurso por /signos/palabra."""
-        if self.estado in (Estado.FIN, Estado.ERROR):
-            return self.estado                # una palabra por ejecución
-        self.texto, self.terminada = texto.upper(), terminada
-        if self.estado == Estado.ESPERA_LETRA:
+        """Llega un PalabraEnCurso por /signos/palabra.
+
+        Solo cuenta el primero con terminada = true: los de antes son una palabra que aún puede
+        cambiar y los de después, otra palabra (una por ejecución).
+        """
+        if not terminada or self.terminada:
+            return self.estado
+        self.texto, self.terminada = texto.upper(), True
+        if self.estado == Estado.ESPERA_PALABRA:
             self._decidir_en_home()
         return self.estado
 
@@ -167,4 +174,4 @@ class Orquestador:
         elif self.terminada:
             self.estado = Estado.FIN
         else:
-            self.estado = Estado.ESPERA_LETRA
+            self.estado = Estado.ESPERA_PALABRA

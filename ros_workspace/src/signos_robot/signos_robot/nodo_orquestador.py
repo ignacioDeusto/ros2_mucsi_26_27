@@ -5,7 +5,7 @@ de estados) y mueve el robot con CogerDejar (coger_dejar.py, C2) según el estad
 
     IR_HOME    → ir_home()          COGER → coger(ficha)          DEJAR → dejar(hueco)
     SIN_FICHA  → esperar X s y volver a mirar
-    ESPERA_LETRA / ESPERA_FICHAS → nada: avanzan cuando llegan los mensajes
+    ESPERA_PALABRA / ESPERA_FICHAS → nada: avanzan cuando llegan los mensajes
     FIN / ERROR → el robot se queda quieto y el nodo termina
 
     ros2 run signos_robot orquestador                                    # simulación
@@ -29,7 +29,7 @@ from signos_robot.orquestador import Estado, Orquestador
 # Valores acordados en docs/REPARTO_ROBOTICA.md (Equipo 4). La sección `orquestador:` de mesa.yaml
 # la añade R2; mientras no esté, se usan estos.
 POR_DEFECTO = {'n_huecos': 5, 'max_intentos': 3, 'espera_reintento': 5.0}
-ESPERA_S = 0.05   # en ESPERA_LETRA / ESPERA_FICHAS, cada cuánto se vuelve a mirar el estado
+ESPERA_S = 0.05   # en ESPERA_PALABRA / ESPERA_FICHAS, cada cuánto se vuelve a mirar el estado
 
 
 def config_orquestador(config):
@@ -48,7 +48,7 @@ def describir(o):
     letra = o.letra_pendiente()
     textos = {
         Estado.IR_HOME: 'Voy a home',
-        Estado.ESPERA_LETRA: f'Palabra «{o.texto}»: espero la siguiente letra',
+        Estado.ESPERA_PALABRA: 'Espero a que la palabra esté terminada',
         Estado.ESPERA_FICHAS: f'Busco una {letra} para el hueco {o.hueco}: espero una detección',
         Estado.SIN_FICHA: f'No hay ninguna {letra} libre en la bandeja: lo vuelvo a mirar',
         Estado.COGER: f'Cojo la {letra} (intento {o.intentos + 1} de {o.max_intentos})',
@@ -96,7 +96,7 @@ def bucle(orq, robot, lock, ahora, esperar, espera_reintento, log):
             esperar(espera_reintento)
             with lock:
                 orq.reintentar(ahora())
-        else:                          # ESPERA_LETRA o ESPERA_FICHAS: esperan a los mensajes
+        else:                          # ESPERA_PALABRA o ESPERA_FICHAS: esperan a los mensajes
             esperar(ESPERA_S)
 
 
@@ -140,6 +140,8 @@ def main():
 
     def al_recibir_palabra(mensaje):
         with lock:
+            if not mensaje.terminada and not orq.terminada:
+                log.info(f'Palabra en curso: «{mensaje.texto}» (el robot espera a que termine)')
             orq.palabra(mensaje.texto, mensaje.terminada)
             if orq.letras_sobrantes:
                 log.warning(f'Solo hay {orq.n_huecos} huecos: '
