@@ -54,3 +54,9 @@ fichas:
     - {letra: O, x: -0.18, y: 0.26, theta: 0.8}
     - {letra: L, x: -0.23, y: 0.21, theta: -0.5}
     - {letra: A, x: -0.21, y: 0.31, theta: 1.57}
+
+orquestador:          # Máquina de estados del robot (signos_robot/nodo_orquestador.py)
+  n_huecos: 5             # Huecos de la palabra que se usan: de momento el robot solo llega a 5 (del hueco_0 al
+                          # de x = 0.09). Las letras que sobren no se colocan
+  max_intentos: 3         # N: veces que se intenta coger la misma ficha; después se descarta y se busca otra
+  espera_reintento: 5.0   # X s: si no hay ninguna ficha de la letra, cada cuánto se vuelve a mirar la bandeja
