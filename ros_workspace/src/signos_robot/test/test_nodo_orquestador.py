@@ -9,7 +9,8 @@ Se ejecuta desde la carpeta signos_robot/ con:  python -m pytest test/test_nodo_
 import threading
 from types import SimpleNamespace
 
-from signos_robot.nodo_orquestador import bucle, config_orquestador, fichas_de_mensaje
+from signos_robot.nodo_orquestador import (bucle, config_orquestador, controlador_activo,
+                                           fichas_de_mensaje)
 from signos_robot.orquestador import Estado, Orquestador
 
 # Las fichas de ejemplo de mesa.yaml (fichas.simulacion)
@@ -143,3 +144,16 @@ def test_fichas_de_mensaje_pasa_a_dicts():
                                                       confianza=0.9)])
     assert fichas_de_mensaje(mensaje) == [{'letra': 'L', 'x': 0.1, 'y': 0.2, 'theta': 0.3,
                                            'confianza': 0.9}]
+
+
+def test_controlador_activo_solo_si_el_del_brazo_esta_activo():
+    def controlador(nombre, estado):
+        return SimpleNamespace(name=nombre, state=estado)
+
+    cargando = [controlador('joint_state_broadcaster', 'active'),
+                controlador('scaled_joint_trajectory_controller', 'inactive')]
+    listo = [controlador('joint_state_broadcaster', 'active'),
+             controlador('scaled_joint_trajectory_controller', 'active')]
+    assert not controlador_activo([])
+    assert not controlador_activo(cargando)
+    assert controlador_activo(listo)

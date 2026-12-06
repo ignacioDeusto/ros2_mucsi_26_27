@@ -30,6 +30,16 @@ from signos_robot.orquestador import Estado, Orquestador
 # la añade R2; mientras no esté, se usan estos.
 POR_DEFECTO = {'n_huecos': 5, 'max_intentos': 3, 'espera_reintento': 5.0}
 ESPERA_S = 0.05   # en ESPERA_PALABRA / ESPERA_FICHAS, cada cuánto se vuelve a mirar el estado
+CONTROLADOR = 'scaled_joint_trajectory_controller'   # el que usa MoveIt para mover el brazo
+
+
+def controlador_activo(controladores, nombre=CONTROLADOR):
+    """Di si `nombre` está activo en la lista que devuelve /controller_manager/list_controllers.
+
+    move_group responde antes de que el robot active este controlador: si el orquestador se mueve
+    antes, el movimiento falla y acaba en ERROR nada más arrancar.
+    """
+    return any(c.name == nombre and c.state == 'active' for c in controladores)
 
 
 def config_orquestador(config):
@@ -105,6 +115,7 @@ def main():
     import rclpy
     import yaml
     from ament_index_python.packages import get_package_share_directory
+    from controller_manager_msgs.srv import ListControllers
     from moveit_msgs.msg import AttachedCollisionObject, CollisionObject
     from moveit_msgs.srv import ApplyPlanningScene
     from rclpy.time import Time
@@ -117,6 +128,12 @@ def main():
     rclpy.init()
     control = ControlRobot()            # espera a MoveIt y atiende los callbacks en su hilo
     log = control.get_logger()
+    controladores = control.create_client(ListControllers, '/controller_manager/list_controllers')
+    controladores.wait_for_service()
+    log.info(f'Esperando a que el robot active {CONTROLADOR}...')
+    while not controlador_activo(
+            _esperar(controladores.call_async(ListControllers.Request())).controller):
+        time.sleep(0.5)
     defecto = os.path.join(get_package_share_directory('signos_bringup'), 'config', 'mesa.yaml')
     ruta = control.declare_parameter('config', defecto).value
     simulacion = control.declare_parameter('simulacion', True).value
