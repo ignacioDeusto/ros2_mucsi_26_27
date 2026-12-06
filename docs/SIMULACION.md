@@ -57,6 +57,40 @@ El orquestador pone él mismo la escena (con las fichas de ejemplo en simulació
 `Busco una B para el hueco 0…`, `Cojo la B…`, `Dejo la B en el hueco 0`, `Voy a home`… y al final
 `Palabra «BOLA» colocada`. Si algo falla al ir a home o al dejar una ficha, dice `ERROR` y el robot se queda quieto.
 
+## Todo con un comando (R2)
+
+`sistema.launch.py` lanza en una sola terminal el robot, los nodos de gestos y fichas y el orquestador:
+
+```bash
+ros2 launch signos_bringup sistema.launch.py palabra:=BOLA
+```
+
+| Argumento | Valores | Qué hace |
+|---|---|---|
+| `simulacion` | `true` (por defecto) / `false` | Robot simulado (`sim_205`) o el 205 real (`robot_205`, desde la red del laboratorio). Con `false` el orquestador comprueba el agarre y no pone fichas falsas en la escena |
+| `gestos` | `falso` (por defecto) / `clasico` / `dl` | Nodo falso de gestos o `signos_gestos/nodo_gestos` con `metodo:=clasico\|dl` |
+| `fichas` | `falso` (por defecto) / `clasico` / `dl` | Nodo falso de fichas o `signos_fichas/nodo_fichas` con `metodo:=clasico\|dl` |
+| `palabra` | p. ej. `BOLA` | Solo con `gestos:=falso`: la palabra llega sola, una letra cada 2 s |
+| `launch_rviz` | `true` (por defecto) / `false` | Abrir RViz o no |
+
+Lo que no se pone vale lo de por defecto. Ejemplos:
+
+```bash
+ros2 launch signos_bringup sistema.launch.py                      # deletrear a mano: en otra terminal,
+ros2 run signos_bringup gestos_falsos                             # (un launch no puede leer el teclado)
+ros2 launch signos_bringup sistema.launch.py gestos:=clasico      # gestos reales, fichas falsas
+ros2 launch signos_bringup sistema.launch.py gestos:=dl fichas:=clasico   # visión real (la demo)
+ros2 launch signos_bringup sistema.launch.py simulacion:=false palabra:=BO  # robot real, nodos falsos
+```
+
+- Para probar los nodos reales de uno en uno (Fase 2 de `TAREAS.md`): primero uno real y el otro falso.
+- El nodo real de fichas todavía no existe: con `fichas:=clasico|dl` el launch falla hasta que el Equipo 9 lo añada
+  con el nombre `nodo_fichas` y el parámetro `metodo`. El `nodo_gestos` de `main` publica BOLA fijo y aún no usa
+  `metodo`.
+- Con `simulacion:=false`, antes de mover el robot, la lista de seguridad y los pasos de `docs/ROBOT_REAL.md` (R4).
+- Al cerrar con Ctrl+C salen avisos (`KeyboardInterrupt` en los nodos falsos, `cannot use Destroyable` en el
+  orquestador, `move_group … escalating to SIGTERM`). Son del apagado y no afectan.
+
 ## Lo que hay que saber
 
 - **Las fichas no desaparecen.** `fichas_falsas` no sabe qué fichas ha cogido el robot y las sigue publicando todas.
@@ -64,8 +98,8 @@ El orquestador pone él mismo la escena (con las fichas de ejemplo en simulació
   poner más fichas de esa letra en `fichas.simulacion`.
 - **Las fichas de ejemplo están en `mesa.yaml`**, las mismas que la escena pone en MoveIt. Hay un test que comprueba
   que caen dentro de la bandeja.
-- **La escena de MoveIt** no está en este launch: se lanza aparte, cuando MoveIt ya ha arrancado, con
-  `ros2 run signos_robot escena`. El launch del sistema completo (R2) la juntará con el orquestador.
+- **La escena de MoveIt** no está en `simulacion.launch.py`: la pone el orquestador al arrancar, o se lanza aparte
+  con `ros2 run signos_robot escena`. Con `sistema.launch.py` no hay que hacer nada.
 
 ## Comprobado (30-11, en el contenedor `mucsi_26_27_desktop_novnc`)
 
@@ -104,3 +138,15 @@ Con el orquestador que espera a la palabra terminada y la zona de la palabra nue
 El modelo de colisión de los dedos es más grueso que lo que da la anchura: hacen falta unos 7 mm entre el dedo y la
 ficha que se suelta, y más de 10 mm con la vecina. Con los huecos a 35 mm no hay ninguna apertura que valga para las
 dos cosas. Con 40 mm, el último hueco queda en (0.065, 0.25), a 26 cm de la base.
+
+## Comprobado (06-12, Ane): `sistema.launch.py`
+
+- `palabra:=BOLA`: BOLA colocada entera con un solo comando, en unos 2 min 15 s (unos 30 s por letra).
+- **Fallo al arrancar, arreglado:** algunas veces el orquestador acababa en `ERROR` justo después de `Voy a home`.
+  `move_group` responde antes de que el robot active `scaled_joint_trajectory_controller`, y el primer movimiento
+  fallaba. Ahora el orquestador espera a que ese controlador esté activo (`Esperando a que el robot active…`).
+  Después del arreglo, 3 de 3 ejecuciones seguidas con BOLA colocada.
+- `gestos:=clasico` y `gestos:=dl` lanzan `nodo_gestos`; `fichas:=clasico|dl` falla porque falta `nodo_fichas`; un
+  valor mal escrito (`gestos:=clasica`) da error con los valores válidos.
+- `simulacion:=false` fuera del laboratorio: lanza `robot_205`, no puede conectar con `10.172.21.205` y el
+  orquestador se queda esperando sin mover nada. Falta probarlo con el robot real (R4).
